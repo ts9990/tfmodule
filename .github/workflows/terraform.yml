@@ -1,0 +1,58 @@
+name: Azure Dev Environment Deployment
+
+on:
+  pull_request:
+    paths:
+      - 'envs/dev/**'
+      - 'azure-vnet-module/**'
+      - '.github/workflows/**'
+  push:
+    branches:
+      - main
+    paths:
+      - 'envs/dev/**'
+      - 'azure-vnet-module/**'
+      - '.github/workflows/**'
+
+jobs:
+  terraform:
+    name: Terraform Plan and Apply
+    runs-on: ubuntu-latest
+    environment: dev
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: 1.5.0
+
+      - name: Login to Azure
+        uses: azure/login@v1
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Terraform fmt check
+        run: terraform fmt -check -recursive
+
+      - name: Terraform init
+        run: terraform init
+        working-directory: envs/dev
+
+      - name: Terraform validate
+        run: terraform validate
+        working-directory: envs/dev
+
+      - name: Terraform plan
+        run: terraform plan -out=dev.plan
+        working-directory: envs/dev
+
+      - name: Terraform apply
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: terraform apply -auto-approve dev.plan
+        working-directory: envs/dev
