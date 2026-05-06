@@ -22,11 +22,11 @@ output "subnets" {
   description = "List of subnet objects with runtime metadata."
   value = [
     for k, s in azurerm_subnet.this : {
-      name               = s.name
-      id                 = s.id
-      prefix             = s.address_prefixes[0]
+      name                      = s.name
+      id                        = s.id
+      prefix                    = s.address_prefixes[0]
       network_security_group_id = null
-      route_table_id     = null
+      route_table_id            = null
     }
   ]
 }

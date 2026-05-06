@@ -1,7 +1,9 @@
- terraform plan
+terraform plan
 
-Terraform used the selected providers to generate the following execution plan. Resource
-actions are indicated with the following symbols:
+
+Terraform used the selected providers to generate the following
+execution plan. Resource actions are indicated with the
+following symbols:
   + create
 
 Terraform will perform the following actions:
@@ -13,7 +15,7 @@ Terraform will perform the following actions:
       + allow_extension_operations                             = (known after apply)
       + bypass_platform_safety_checks_on_user_schedule_enabled = false
       + computer_name                                          = (known after apply)
-      + disable_password_authentication                        = (known after apply)
+      + disable_password_authentication                        = false
       + disk_controller_type                                   = (known after apply)
       + extensions_time_budget                                 = "PT1H30M"
       + id                                                     = (known after apply)
@@ -93,6 +95,73 @@ Terraform will perform the following actions:
           + private_ip_address_version                         = "IPv4"
           + public_ip_address_id                               = (known after apply)
           + subnet_id                                          = (known after apply)
+        }
+    }
+
+  # azurerm_private_dns_zone.storage will be created
+  + resource "azurerm_private_dns_zone" "storage" {
+      + id                                                    = (known after apply)
+      + max_number_of_record_sets                             = (known after apply)
+      + max_number_of_virtual_network_links                   = (known after apply)
+      + max_number_of_virtual_network_links_with_registration = (known after apply)
+      + name                                                  = "privatelink.blob.core.windows.net"
+      + number_of_record_sets                                 = (known after apply)
+      + resource_group_name                                   = "rg-dev-eastus"
+      + tags                                                  = {
+          + "cost_center" = "development"
+          + "environment" = "dev"
+          + "owner"       = "dev-team"
+          + "project"     = "azure-vnet-demo"
+          + "region"      = "eastus"
+        }
+
+      + soa_record (known after apply)
+    }
+
+  # azurerm_private_dns_zone_virtual_network_link.storage will be created
+  + resource "azurerm_private_dns_zone_virtual_network_link" "storage" {
+      + id                    = (known after apply)
+      + name                  = "dev-eastus-storage-dns-link"
+      + private_dns_zone_name = "privatelink.blob.core.windows.net"
+      + registration_enabled  = false
+      + resolution_policy     = (known after apply)
+      + resource_group_name   = "rg-dev-eastus"
+      + tags                  = {
+          + "cost_center" = "development"
+          + "environment" = "dev"
+          + "owner"       = "dev-team"
+          + "project"     = "azure-vnet-demo"
+          + "region"      = "eastus"
+        }
+      + virtual_network_id    = (known after apply)
+    }
+
+  # azurerm_private_endpoint.storage will be created
+  + resource "azurerm_private_endpoint" "storage" {
+      + custom_dns_configs       = (known after apply)
+      + id                       = (known after apply)
+      + location                 = "eastus"
+      + name                     = "dev-eastus-storage-pe"
+      + network_interface        = (known after apply)
+      + private_dns_zone_configs = (known after apply)
+      + resource_group_name      = "rg-dev-eastus"
+      + subnet_id                = (known after apply)
+      + tags                     = {
+          + "cost_center" = "development"
+          + "environment" = "dev"
+          + "owner"       = "dev-team"
+          + "project"     = "azure-vnet-demo"
+          + "region"      = "eastus"
+        }
+
+      + private_service_connection {
+          + is_manual_connection           = false
+          + name                           = "dev-eastus-storage-psc"
+          + private_connection_resource_id = (known after apply)
+          + private_ip_address             = (known after apply)
+          + subresource_names              = [
+              + "blob",
+            ]
         }
     }
 
@@ -370,7 +439,7 @@ Terraform will perform the following actions:
         }
     }
 
-Plan: 13 to add, 0 to change, 0 to destroy.
+Plan: 16 to add, 0 to change, 0 to destroy.
 
 Changes to Outputs:
   + resource_group_name  = "rg-dev-eastus"
@@ -384,7 +453,8 @@ Changes to Outputs:
   + vm_public_ip         = (known after apply)
   + vnet_id              = (known after apply)
 
-──────────────────────────────────────────────────────────────────────────────────────────
+────────────────────────────────────────────────────────────────
 
-Note: You didn't use the -out option to save this plan, so Terraform can't guarantee to
-take exactly these actions if you run "terraform apply" now.
+Note: You didn't use the -out option to save this plan, so
+Terraform can't guarantee to take exactly these actions if you
+run "terraform apply" now.

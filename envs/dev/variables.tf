@@ -29,11 +29,11 @@ variable "dns_servers" {
 }
 
 variable "tags" {
-  type        = map(string)
-  default     = {
-    project      = "azure-vnet-demo"
-    owner        = "dev-team"
-    cost_center  = "devops"
+  type = map(string)
+  default = {
+    project     = "azure-vnet-demo"
+    owner       = "dev-team"
+    cost_center = "devops"
   }
   description = "Additional tags to apply to deployed resources."
 }
@@ -46,29 +46,29 @@ variable "enable_nsg" {
 
 variable "nsg_rules" {
   type = list(object({
-    name                         = string
-    priority                     = number
-    direction                    = string
-    access                       = string
-    protocol                     = string
-    source_port_range            = string
-    destination_port_range       = string
-    source_address_prefix        = string
-    destination_address_prefix   = string
-    description                  = optional(string)
+    name                       = string
+    priority                   = number
+    direction                  = string
+    access                     = string
+    protocol                   = string
+    source_port_range          = string
+    destination_port_range     = string
+    source_address_prefix      = string
+    destination_address_prefix = string
+    description                = optional(string)
   }))
   default = [
     {
-      name                        = "allow-vnet-inbound"
-      priority                    = 100
-      direction                   = "Inbound"
-      access                      = "Allow"
-      protocol                    = "Tcp"
-      source_port_range           = "*"
-      destination_port_range      = "*"
-      source_address_prefix       = "VirtualNetwork"
-      destination_address_prefix  = "VirtualNetwork"
-      description                 = "Allow internal VNet traffic"
+      name                       = "allow-vnet-inbound"
+      priority                   = 100
+      direction                  = "Inbound"
+      access                     = "Allow"
+      protocol                   = "Tcp"
+      source_port_range          = "*"
+      destination_port_range     = "*"
+      source_address_prefix      = "VirtualNetwork"
+      destination_address_prefix = "VirtualNetwork"
+      description                = "Allow internal VNet traffic"
     },
   ]
   description = "Custom NSG rules for the shared network security group."
@@ -76,16 +76,19 @@ variable "nsg_rules" {
 
 variable "subnets" {
   type = list(object({
-    name                              = string
-    prefix                            = string
-    service_endpoints                 = optional(list(string), [])
-    private_endpoint_network_policies = optional(bool, false)
+    name                                  = string
+    prefix                                = string
+    service_endpoints                     = optional(list(string), [])
+    private_endpoint_network_policies     = optional(bool, false)
     private_link_service_network_policies = optional(bool, false)
-    route_table_id                    = optional(string)
-    network_security_group_id         = optional(string)
-    delegations                       = optional(list(object({
-      name    = string
-      service = string
+    route_table_id                        = optional(string)
+    network_security_group_id             = optional(string)
+    delegations = optional(list(object({
+      name = string
+      service_delegation = object({
+        name    = string
+        actions = list(string)
+      })
     })), [])
   }))
   default = [
@@ -96,8 +99,8 @@ variable "subnets" {
       private_endpoint_network_policies = true
     },
     {
-      name                              = "db-subnet"
-      prefix                            = "10.10.2.0/24"
+      name                                  = "db-subnet"
+      prefix                                = "10.10.2.0/24"
       private_link_service_network_policies = true
     },
   ]

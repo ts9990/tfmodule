@@ -18,10 +18,10 @@ provider "azurerm" {
 }
 
 locals {
-  resource_prefix    = "${var.environment}-${var.location}"
-  common_tags        = merge({ environment = var.environment, region = var.location }, var.tags)
+  resource_prefix      = "${var.environment}-${var.location}"
+  common_tags          = merge({ environment = var.environment, region = var.location }, var.tags)
   storage_account_name = substr(replace(lower("${local.resource_prefix}devsa"), "/[^a-z0-9]/", ""), 0, 24)
-  vm_password        = var.vm_admin_password != "" ? var.vm_admin_password : random_password.vm_password.result
+  vm_password          = var.vm_admin_password != "" ? var.vm_admin_password : random_password.vm_password.result
 }
 
 resource "azurerm_resource_group" "dev" {
@@ -31,9 +31,9 @@ resource "azurerm_resource_group" "dev" {
 }
 
 resource "random_password" "vm_password" {
-  length            = 20
-  special           = true
-  override_special  = "@#$%&*()-_=+[]{}<>?"
+  length           = 20
+  special          = true
+  override_special = "@#$%&*()-_=+[]{}<>?"
 }
 
 module "vnet" {
@@ -76,14 +76,15 @@ resource "azurerm_network_interface" "vm_nic" {
 }
 
 resource "azurerm_linux_virtual_machine" "dev_vm" {
-  count               = var.create_vm ? 1 : 0
-  name                = "${local.resource_prefix}-vm"
-  resource_group_name = azurerm_resource_group.dev.name
-  location            = azurerm_resource_group.dev.location
-  network_interface_ids = [azurerm_network_interface.vm_nic[0].id]
-  size                = var.vm_size
-  admin_username      = var.vm_admin_username
-  admin_password      = local.vm_password
+  count                           = var.create_vm ? 1 : 0
+  name                            = "${local.resource_prefix}-vm"
+  resource_group_name             = azurerm_resource_group.dev.name
+  location                        = azurerm_resource_group.dev.location
+  network_interface_ids           = [azurerm_network_interface.vm_nic[0].id]
+  size                            = var.vm_size
+  admin_username                  = var.vm_admin_username
+  admin_password                  = local.vm_password
+  disable_password_authentication = false
 
   os_disk {
     caching              = "ReadWrite"
@@ -101,13 +102,43 @@ resource "azurerm_linux_virtual_machine" "dev_vm" {
 }
 
 resource "azurerm_storage_account" "dev" {
-  name                     = local.storage_account_name
-  resource_group_name      = azurerm_resource_group.dev.name
-  location                 = azurerm_resource_group.dev.location
-  account_tier             = "Standard"
-  account_replication_type = "LRS"
-  account_kind             = "StorageV2"
-  https_traffic_only_enabled = true
+  name                          = local.storage_account_name
+  resource_group_name           = azurerm_resource_group.dev.name
+  location                      = azurerm_resource_group.dev.location
+  account_tier                  = "Standard"
+  account_replication_type      = "LRS"
+  account_kind                  = "StorageV2"
+  https_traffic_only_enabled    = true
   public_network_access_enabled = false
-  tags                     = local.common_tags
+  tags                          = local.common_tags
+}
+
+resource "azurerm_private_endpoint" "storage" {
+  name                = "${local.resource_prefix}-storage-pe"
+  location            = azurerm_resource_group.dev.location
+  resource_group_name = azurerm_resource_group.dev.name
+  subnet_id           = module.vnet.subnet_ids["app-subnet"]
+
+  private_service_connection {
+    name                           = "${local.resource_prefix}-storage-psc"
+    private_connection_resource_id = azurerm_storage_account.dev.id
+    is_manual_connection           = false
+    subresource_names              = ["blob"]
+  }
+
+  tags = local.common_tags
+}
+
+resource "azurerm_private_dns_zone" "storage" {
+  name                = "privatelink.blob.core.windows.net"
+  resource_group_name = azurerm_resource_group.dev.name
+  tags                = local.common_tags
+}
+
+resource "azurerm_private_dns_zone_virtual_network_link" "storage" {
+  name                  = "${local.resource_prefix}-storage-dns-link"
+  resource_group_name   = azurerm_resource_group.dev.name
+  private_dns_zone_name = azurerm_private_dns_zone.storage.name
+  virtual_network_id    = module.vnet.vnet_id
+  tags                  = local.common_tags
 }

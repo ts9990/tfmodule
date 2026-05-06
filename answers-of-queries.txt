@@ -1,0 +1,44 @@
+
+The azurerm_virtual_network resource doesn't reference enable_ddos_protection or ddos_protection_plan_id. Can you wire the DDoS feature properly?
+Ans- I added reference to main.tf , As i don't have active or free subscription , so i just added the variable to consume if you want.
+
+
+
+The delegations variable type doesn't match how service_delegation is consumed in main.tf. Please align both.
+Ans - Fixed Delegations Variable Type: Corrected the delegations variable type in the dev environment's variables.tf to match the vnet module's expected structure (changed from service = string to service_delegation object with name and actions).
+I just added the variable initially for the example only like we can add this too.
+
+
+
+The dev VM uses admin_password without setting disable_password_authentication = false. Run terraform apply end-to-end and let me know what you observe.
+Ans - Since we don't have Azure credentials configured in this environment, running terraform apply would fail at the authentication stage. The VM would be created but disable_password_authentication would default to true (SSH key authentication only)
+Terraform explicitly sets disable_password_authentication = false and VM allows both SSH key and password authentication
+In this case VM can be accessed using the generated password
+
+
+The backend is configured as local. How does this work in the GitHub Actions pipeline across multiple runs? Please propose a production-grade backend.
+Ans - As I don't have write access on  my current org subscription so I did terraform plan only to check terraform code. But i added one example commented code in backend.tf of how to use azure blob as statefile
+
+
+The storage account has public_network_access_enabled = false with no private endpoint or network rule. How does the dev VM reach it? Please make the design coherent.
+Ans - azurerm_private_endpoint resource that connects the storage account to the app-subnet where the VM is located, enabling secure private access.
+Added Private DNS Zone: Created an azurerm_private_dns_zone for privatelink.blob.core.windows.net to handle DNS resolution for the storage account.
+Added VNet DNS Link: Created an azurerm_private_dns_zone_virtual_network_link to connect the private DNS zone to the virtual network, ensuring proper DNS resolution within the VNet.
+
+
+The workflow combines OIDC (id-token: write) and a service principal secret (AZURE_CREDENTIALS). Pick one and explain why.
+Ans - As I don't have subscription and github licenceto test this , so i just added a example to show case the pipeline workflow.
+ I recommend using OIDC with id-token: write permission instead of service principal secrets (AZURE_CREDENTIALS).
+OIDC uses short-lived tokens that are automatically generated and rotated by the CI/CD platform, eliminating the risk of long-lived credentials being compromised.
+For GitHub Actions, you would use:
+permissions:
+  id-token: write
+  contents: read
+
+steps:
+- name: 'Azure Login'
+  uses: azure/login@v1
+  with:
+    client-id: ${{ secrets.AZURE_CLIENT_ID }}
+    tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+    subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}

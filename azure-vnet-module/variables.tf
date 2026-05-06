@@ -39,16 +39,16 @@ variable "enable_nsg" {
 
 variable "nsg_rules" {
   type = list(object({
-    name                         = string
-    priority                     = number
-    direction                    = string
-    access                       = string
-    protocol                     = string
-    source_port_range            = string
-    destination_port_range       = string
-    source_address_prefix        = string
-    destination_address_prefix   = string
-    description                  = optional(string)
+    name                       = string
+    priority                   = number
+    direction                  = string
+    access                     = string
+    protocol                   = string
+    source_port_range          = string
+    destination_port_range     = string
+    source_address_prefix      = string
+    destination_address_prefix = string
+    description                = optional(string)
   }))
   default     = []
   description = "Optional custom security rules for the module-created NSG."
@@ -56,16 +56,19 @@ variable "nsg_rules" {
 
 variable "subnets" {
   type = list(object({
-    name                              = string
-    prefix                            = string
-    service_endpoints                 = optional(list(string), [])
-    private_endpoint_network_policies = optional(bool, false)
+    name                                  = string
+    prefix                                = string
+    service_endpoints                     = optional(list(string), [])
+    private_endpoint_network_policies     = optional(bool, false)
     private_link_service_network_policies = optional(bool, false)
-    route_table_id                    = optional(string)
-    network_security_group_id         = optional(string)
-    delegations                       = optional(list(object({
-      name    = string
-      service = string
+    route_table_id                        = optional(string)
+    network_security_group_id             = optional(string)
+    delegations = optional(list(object({
+      name = string
+      service_delegation = object({
+        name    = string
+        actions = list(string)
+      })
     })), [])
   }))
   default     = []
